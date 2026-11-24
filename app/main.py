@@ -1,7 +1,9 @@
 from fastapi import FastAPI
-from app.routers import services
 from app.database import Base, engine
 from app.models.service import Service
+from app.models.barber import Barber
+from app.models.salon import Salon
+from app.routers import services, barbers, salons
 
 Base.metadata.create_all(bind=engine)
 
@@ -11,6 +13,8 @@ app = FastAPI(
     version="1.0.0"
 )
 app.include_router(services.router)
+app.include_router(barbers.router)
+app.include_router(salons.router)
 
 @app.get("/")
 def pocetna():

@@ -1,0 +1,50 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.schemas.salons import SalonCreate, SalonResponse, SalonUpdate
+from app.models.salon import Salon
+
+router = APIRouter(
+    prefix="/salons",
+    tags=["Salons"],
+)
+
+@router.post("/", status_code=201, response_model=SalonResponse)
+def create_salon(salon: SalonCreate, db: Session = Depends(get_db)):
+    novi_salon=Salon(
+        name=salon.name,
+        address=salon.address,
+        phone=salon.phone
+    )
+    db.add(novi_salon)
+    db.commit()
+    db.refresh(novi_salon)
+    return novi_salon
+
+@router.get("/", response_model=list[SalonResponse])
+def get_salons(db: Session = Depends(get_db)):
+    saloni=db.query(Salon).all()
+    return saloni
+
+@router.put("/{salon_id}", response_model=SalonResponse)
+def update_salon(salon_id:int, salon:SalonUpdate, db: Session = Depends(get_db)):
+    izmenjen_salon=db.query(Salon).filter(Salon.id == salon_id).first()
+    if izmenjen_salon is None:
+        raise HTTPException(status_code=404, detail="Salon not found")
+
+    izmenjen_salon.name=salon.name
+    izmenjen_salon.address=salon.address
+    izmenjen_salon.phone=salon.phone
+
+    db.commit()
+    db.refresh(izmenjen_salon)
+    return izmenjen_salon
+
+@router.delete("/{salon_id}")
+def delete_salon(salon_id:int, db: Session = Depends(get_db)):
+    salon=db.query(Salon).filter(Salon.id == salon_id).first()
+    if salon is None:
+        raise HTTPException(status_code=404, detail="Salon not found")
+    db.delete(salon)
+    db.commit()
+    return { "message": "Salon deleted successfully" }

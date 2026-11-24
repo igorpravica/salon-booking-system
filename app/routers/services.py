@@ -1,13 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from app.database import get_db
 from app.schemas.services import ServiceCreate, ServiceResponse
 from app.models.service import Service
 
 router = APIRouter(
     prefix="/services",
-    tags=["services"],
+    tags=["Services"],
 )
 
 @router.get("/", response_model=list[ServiceResponse])

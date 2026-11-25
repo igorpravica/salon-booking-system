@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas.salons import SalonCreate, SalonResponse, SalonUpdate
 from app.models.salon import Salon
+from app.schemas.barbers import BarberResponse
+from app.schemas.services import ServiceResponse
 
 router = APIRouter(
     prefix="/salons",
@@ -48,3 +50,17 @@ def delete_salon(salon_id:int, db: Session = Depends(get_db)):
     db.delete(salon)
     db.commit()
     return { "message": "Salon deleted successfully" }
+
+@router.get("/{salon_id}/barbers", response_model=list[BarberResponse])
+def get_salon_barbers(salon_id: int, db: Session = Depends(get_db)):
+    salon = db.query(Salon).filter(Salon.id == salon_id).first()
+    if salon is None:
+        raise HTTPException(status_code=404, detail="Salon not found")
+    return salon.barbers
+
+@router.get("/{salon_id}/services", response_model=list[ServiceResponse])
+def get_salon_services(salon_id: int, db: Session = Depends(get_db)):
+    salon=db.query(Salon).filter(Salon.id == salon_id).first()
+    if salon is None:
+        raise HTTPException(status_code=404, detail="Salon not found")
+    return salon.services

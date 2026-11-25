@@ -1,6 +1,11 @@
 from sqlalchemy import String, Integer
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.barber import Barber
+    from app.models.service import Service
 
 class Salon(Base):
     __tablename__ = "salons"
@@ -9,3 +14,6 @@ class Salon(Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     address: Mapped[str] = mapped_column(String(255), nullable=False)
     phone: Mapped[str] = mapped_column(String(30), nullable=False)
+
+    barbers: Mapped[list["Barber"]] = relationship(back_populates="salon")
+    services: Mapped[list["Service"]] = relationship(back_populates="salon")

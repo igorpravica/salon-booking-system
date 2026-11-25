@@ -4,6 +4,7 @@ from app.models.service import Service
 from app.models.barber import Barber
 from app.models.salon import Salon
 from app.routers import services, barbers, salons
+from app.models.barber_service import barber_services
 
 Base.metadata.create_all(bind=engine)
 

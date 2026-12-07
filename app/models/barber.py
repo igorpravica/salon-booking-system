@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from app.models.salon import Salon
     from app.models.service import Service
+    from app.models.appointment import Appointment
 
 class Barber(Base):
     __tablename__ = "barbers"
@@ -21,3 +22,4 @@ class Barber(Base):
         secondary=barber_services,
         back_populates="barbers"
     )
+    appointments: Mapped[list["Appointment"]] = relationship(back_populates="barber")

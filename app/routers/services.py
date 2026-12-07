@@ -11,8 +11,8 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=list[ServiceResponse])
-def prikazi_usluge(db: Session = Depends(get_db)):
-    usluge=db.query(Service).all()
+def get_services(db: Session = Depends(get_db)):
+    usluge=db.query(Service).filter(Service.is_active==True).all()
     return usluge
 
 
@@ -39,6 +39,7 @@ def update_service(service_id: int, service: ServiceUpdate, db: Session = Depend
     usluga.name=service.name
     usluga.price=service.price
     usluga.duration_minutes=service.duration_minutes
+    usluga.is_active = service.is_active
 
     db.commit()
     db.refresh(usluga)
@@ -49,13 +50,18 @@ def delete_service(service_id: int, db: Session = Depends(get_db)):
     usluga=db.query(Service).filter(Service.id == service_id).first()
     if usluga is None:
         raise HTTPException(status_code=404, detail="Service not found")
-    db.delete(usluga)
+    usluga.is_active=False
     db.commit()
-    return {"message":"Service deleted successfully"}
+    return {"message":"Service deactivated successfully"}
 
 @router.get("/{service_id}/barbers", response_model=list[BarberResponse])
 def get_service_barbers(service_id: int, db: Session = Depends(get_db)):
     usluga=db.query(Service).filter(Service.id == service_id).first()
     if usluga is None:
         raise HTTPException(status_code=404, detail="Service not found")
-    return usluga.barbers
+    aktivni_frizeri = [
+        frizer for frizer in usluga.barbers
+        if frizer.is_active == True
+    ]
+
+    return aktivni_frizeri

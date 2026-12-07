@@ -4,8 +4,10 @@ from app.models.service import Service
 from app.models.barber import Barber
 from app.models.salon import Salon
 from app.models.client import Client
-from app.routers import services, barbers, salons, clients
+from app.models.appointment import Appointment
 from app.models.barber_service import barber_services
+from app.models.appointment_service import AppointmentService
+from app.routers import services, barbers, salons, clients, appointments
 
 Base.metadata.create_all(bind=engine)
 
@@ -18,6 +20,7 @@ app.include_router(services.router)
 app.include_router(barbers.router)
 app.include_router(salons.router)
 app.include_router(clients.router)
+app.include_router(appointments.router)
 
 @app.get("/")
 def pocetna():

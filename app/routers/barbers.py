@@ -23,7 +23,7 @@ def add_barber(barber: BarberCreate, db: Session = Depends(get_db)):
 
 @router.get("/", response_model=list[BarberResponse])
 def get_barbers(db: Session = Depends(get_db)):
-    frizeri=db.query(Barber).all()
+    frizeri=db.query(Barber).filter(Barber.is_active==True).all()
     return frizeri
 
 @router.put("/{barber_id}", response_model=BarberResponse)
@@ -35,6 +35,7 @@ def update_barber(barber_id: int, barber: BarberUpdate, db: Session = Depends(ge
 
     frizer.name = barber.name
     frizer.is_active = barber.is_active
+
 
     db.commit()
     db.refresh(frizer)

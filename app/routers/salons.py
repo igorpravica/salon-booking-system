@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
+from app.routers.appointments import cancel_appointment
 from app.schemas.salons import SalonCreate, SalonResponse, SalonUpdate
 from app.models.salon import Salon
 from app.schemas.barbers import BarberResponse
@@ -16,7 +17,8 @@ def create_salon(salon: SalonCreate, db: Session = Depends(get_db)):
     novi_salon=Salon(
         name=salon.name,
         address=salon.address,
-        phone=salon.phone
+        phone=salon.phone,
+        cancellation_notice_hours=salon.cancellation_notice_hours
     )
     db.add(novi_salon)
     db.commit()
@@ -37,6 +39,8 @@ def update_salon(salon_id:int, salon:SalonUpdate, db: Session = Depends(get_db))
     izmenjen_salon.name=salon.name
     izmenjen_salon.address=salon.address
     izmenjen_salon.phone=salon.phone
+    if "cancellation_notice_hours" in salon.model_fields_set:
+        izmenjen_salon.cancellation_notice_hours=salon.cancellation_notice_hours
 
     db.commit()
     db.refresh(izmenjen_salon)

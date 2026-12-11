@@ -16,6 +16,7 @@ class Salon(Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     address: Mapped[str] = mapped_column(String(255), nullable=False)
     phone: Mapped[str] = mapped_column(String(30), nullable=False)
+    cancellation_notice_hours: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
 
     barbers: Mapped[list["Barber"]] = relationship(back_populates="salon")
     services: Mapped[list["Service"]] = relationship(back_populates="salon")

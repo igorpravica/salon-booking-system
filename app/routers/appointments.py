@@ -1,7 +1,9 @@
+from multiprocessing.managers import rebuild_as_list
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import service
+from app.models import service, appointment
 from app.models.appointment import Appointment
 from app.schemas.appointments import AppointmentResponse, AppointmentCreate
 from app.models.appointment_service import AppointmentService
@@ -9,7 +11,7 @@ from app.models.salon import Salon
 from app.models.client import Client
 from app.models.barber import Barber
 from app.models.service import Service
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 router = APIRouter(
     prefix="/appointments",
@@ -102,3 +104,60 @@ def create_appointment(appointment: AppointmentCreate, db: Session = Depends(get
     db.refresh(novi_termin)
 
     return novi_termin
+
+@router.patch("/{salon_id}/{appointment_id}/cancel", response_model=AppointmentResponse)
+def cancel_appointment(salon_id: int, appointment_id: int, db: Session = Depends(get_db)):
+    termin = db.query(Appointment).filter(Appointment.salon_id==salon_id,
+                                          Appointment.id==appointment_id).first()
+    if termin is None:
+        raise HTTPException(status_code=404, detail="Appointment not found")
+    if termin.status != "scheduled":
+        raise HTTPException(status_code=409, detail="Appointment cannot be cancelled")
+
+    cancellation_notice_hours = termin.salon.cancellation_notice_hours
+    time_until_appointment = termin.start_at-datetime.now()
+    if cancellation_notice_hours is not None:
+        cancellation_limit = timedelta(hours=cancellation_notice_hours)
+        if time_until_appointment < cancellation_limit:
+            raise HTTPException(status_code=409, detail="Cancellation deadline has passed")
+
+    termin.status="cancelled"
+    db.commit()
+    db.refresh(termin)
+    return termin
+
+@router.patch("/{salon_id}/{appointment_id}/complete", response_model=AppointmentResponse)
+def complete_appointment(salon_id: int, appointment_id: int, db: Session = Depends(get_db)):
+    termin=db.query(Appointment).filter(Appointment.salon_id==salon_id,
+                                        Appointment.id==appointment_id).first()
+    if termin is None:
+        raise HTTPException(status_code=404, detail="Appointment not found")
+
+    if termin.status!="scheduled":
+        raise HTTPException(status_code=409, detail="Appointment cannot be completed")
+
+    if termin.end_at>datetime.now():
+        raise HTTPException(status_code=409, detail="Appointment cannot be completed")
+
+    termin.status="completed"
+    db.commit()
+    db.refresh(termin)
+    return termin
+
+@router.patch("/{salon_id}/{appointment_id}/no-show", response_model=AppointmentResponse)
+def mark_no_show(salon_id: int, appointment_id: int, db: Session = Depends(get_db)):
+    termin=db.query(Appointment).filter(Appointment.salon_id==salon_id,
+                                        Appointment.id==appointment_id).first()
+    if termin is None:
+        raise HTTPException(status_code=404, detail="Appointment not found")
+
+    if termin.status!="scheduled":
+        raise HTTPException(status_code=409, detail="Appointment cannot be marked as no-show")
+
+    if termin.end_at>datetime.now():
+        raise HTTPException(status_code=409, detail="Appointment cannot be marked as no-show")
+
+    termin.status = "no_show"
+    db.commit()
+    db.refresh(termin)
+    return termin

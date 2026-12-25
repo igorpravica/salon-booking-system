@@ -8,6 +8,8 @@ from app.models.appointment import Appointment
 from app.models.barber_service import barber_services
 from app.models.appointment_service import AppointmentService
 from app.models.salon_working_hours import SalonWorkingHours
+from app.models.barber_working_hours import BarberWorkingHours
+from app.models.barber_break import BarberBreak
 from app.routers import services, barbers, salons, clients, appointments
 
 Base.metadata.create_all(bind=engine)

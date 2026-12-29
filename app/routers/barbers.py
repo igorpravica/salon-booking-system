@@ -5,6 +5,8 @@ from app.models.barber_working_hours import BarberWorkingHours
 from app.schemas.barber_working_hours import BarberWorkingHoursResponse, BarberWorkingHoursUpdate
 from app.models.barber_break import BarberBreak
 from app.schemas.barber_breaks import BarberBreakCreate, BarberBreakResponse, BarberBreakUpdate
+from app.models.barber_absence import BarberAbsence
+from app.schemas.barber_absences import BarberAbsenceCreate, BarberAbsenceUpdate, BarberAbsenceResponse
 from app.schemas.barbers import BarberCreate, BarberResponse, BarberUpdate
 from app.models.barber import Barber
 from app.schemas.salons import SalonResponse
@@ -191,4 +193,69 @@ def delete_barber_break (barber_id: int, break_id: int, db: Session = Depends(ge
         raise HTTPException(status_code=404, detail="Break not found")
 
     db.delete(barber_break)
+    db.commit()
+
+#barber absences section
+@router.post("/{barber_id}/absences", response_model=BarberAbsenceResponse, status_code=201)
+def create_barber_absence(barber_id: int, absence_data: BarberAbsenceCreate,
+                          db: Session = Depends(get_db)):
+    barber=db.query(Barber).filter(Barber.id == barber_id).first()
+    if barber is None:
+        raise HTTPException(status_code=404, detail="Barber not found")
+
+    new_barber_absence = BarberAbsence(
+        barber_id=barber_id,
+        start_at=absence_data.start_at,
+        end_at=absence_data.end_at,
+        reason=absence_data.reason
+    )
+
+    db.add(new_barber_absence)
+    db.commit()
+    db.refresh(new_barber_absence)
+    return new_barber_absence
+
+@router.get("/{barber_id}/absences", response_model=list[BarberAbsenceResponse])
+def get_barber_absences(barber_id: int, db: Session = Depends(get_db)):
+    barber=db.query(Barber).filter(Barber.id == barber_id).first()
+    if barber is None:
+        raise HTTPException(status_code=404, detail="Barber not found")
+
+    absences=(db.query(BarberAbsence).filter(BarberAbsence.barber_id == barber.id).
+              order_by(BarberAbsence.start_at).all())
+
+    return absences
+
+@router.put("/{barber_id}/absences/{absence_id}", response_model=BarberAbsenceResponse)
+def barber_absence_update(barber_id: int, absence_id: int,
+                          absence_data: BarberAbsenceUpdate, db: Session = Depends(get_db)):
+    barber = db.query(Barber).filter(Barber.id == barber_id).first()
+    if barber is None:
+        raise HTTPException(status_code=404, detail="Barber not found")
+
+    barber_absence = db.query(BarberAbsence).filter(BarberAbsence.id == absence_id,
+                                                BarberAbsence.barber_id == barber_id).first()
+
+    if barber_absence is None:
+        raise HTTPException(status_code=404, detail="Absence not found")
+
+    barber_absence.start_at = absence_data.start_at
+    barber_absence.end_at = absence_data.end_at
+    barber_absence.reason = absence_data.reason
+
+    db.commit()
+    db.refresh(barber_absence)
+    return barber_absence
+
+@router.delete("/{barber_id}/absences/{absence_id}", status_code=204)
+def delete_barber_absence(barber_id: int, absence_id: int, db: Session = Depends(get_db)):
+    barber=db.query(Barber).filter(Barber.id == barber_id).first()
+    if barber is None:
+        raise HTTPException(status_code=404, detail="Barber not found")
+    barber_absence=db.query(BarberAbsence).filter(BarberAbsence.id == absence_id,
+                                                  BarberAbsence.barber_id == barber_id).first()
+    if barber_absence is None:
+        raise HTTPException(status_code=404, detail="Absence not found")
+
+    db.delete(barber_absence)
     db.commit()

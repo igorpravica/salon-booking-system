@@ -1,4 +1,4 @@
-from sqlalchemy import Integer, ForeignKey, Boolean, Time, CheckConstraint, UniqueConstraint
+from sqlalchemy import Integer, ForeignKey, Time, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 from datetime import time
